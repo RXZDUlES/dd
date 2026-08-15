@@ -1136,7 +1136,7 @@ local apExtSetRight = nil   -- visual updater for external RIGHT btn
 local buttonVisibility = {
     drop=true, tpDown=true, batV1=true, batV2=true, tpLock=true,
     lagger=true, laggerCarry=true, carrySpeed=true,
-    instaReset=true, taunt=true, animChanger=true,
+    instaReset=true, taunt=true,
 }
 -- Auto drop + aimbot when TP BAT / BAT V2 enabled while carrying (always on)
 local function refreshAPExtBtns()
@@ -1818,13 +1818,14 @@ local function startBoxAutoPlay()
     if boxConn then boxConn:Disconnect() end
     boxWaypointIndex = 1; boxCurrentPhase = 1
     _boxAPCarrySwitched = false
-    local waypoints = (BOX_AP_Direction == "left") and leftWaypoints or rightWaypoints
+    local function _wps() return (BOX_AP_Direction == "left") and leftWaypoints or rightWaypoints end
     ensureBoxProxy()
     refreshAPExtBtns()
     boxConn = RunService.Stepped:Connect(function()
         if not boxAutoPlayEnabled then return end
         local char = LP.Character; if not char then return end
         local hrp = char:FindFirstChild("HumanoidRootPart"); if not hrp then return end
+        local waypoints = _wps()
         local target = waypoints[boxWaypointIndex]; if not target then return end
         local dist = (target - hrp.Position).Magnitude
 
@@ -2082,82 +2083,6 @@ stopBatCounter = function()
     batCounterDebounce = false
 end
 
-local SKY_TAG = "RXZSkyTheme"
-local currentSkyTheme = "Off"
-local SKY_PRESETS = {
-    ["Off"]           = {kind="off"},
-    ["Night"]         = {clock=22,brightness=2,ambient={110,100,130},outAmb={120,110,140},sky={stars=4000,moon=18,sun=0,moonTex=true},atm={dens=0.45,color={120,60,180},decay={60,20,100},glare=0.5,haze=1.2}},
-    ["Aurora"]        = {clock=14,brightness=3,ambient={150,120,150},outAmb={160,130,150},atm={dens=0.55,color={255,80,200},decay={255,20,150},glare=2.5,haze=3},clouds={cover=0.7,dens=0.7,color={255,240,250}}},
-    ["Sunset"]        = {clock=17.2,brightness=2.5,ambient={170,120,100},outAmb={180,130,110},sky={stars=0,sun=25,moon=0},atm={dens=0.5,color={255,130,60},decay={255,80,30},glare=2,haze=2.5},clouds={cover=0.55,dens=0.55,color={255,200,140}}},
-    ["Galaxy"]        = {clock=0,brightness=1.5,ambient={70,60,100},outAmb={80,70,110},sky={stars=10000,moon=30,sun=0},atm={dens=0.15,color={40,20,80},decay={20,10,50},glare=0.3,haze=0.5}},
-    ["Cyber"]         = {clock=21,brightness=2.2,ambient={90,130,170},outAmb={100,140,180},sky={stars=2000,moon=12},atm={dens=0.4,color={0,200,255},decay={150,0,255},glare=2,haze=2},clouds={cover=0.4,dens=0.6,color={100,200,255}}},
-    ["Sakura"]        = {clock=11,brightness=3.5,ambient={170,150,160},outAmb={180,160,170},sky={sun=8},atm={dens=0.3,color={255,200,220},decay={255,170,200},glare=1,haze=1.5},clouds={cover=0.6,dens=0.4,color={255,250,252}}},
-    ["Pink Night"]    = {clock=23,brightness=2.2,ambient={120,60,110},outAmb={140,70,120},sky={stars=5000,moon=22,sun=0,moonTex=true},atm={dens=0.5,color={255,80,180},decay={140,30,100},glare=0.7,haze=1.4},clouds={cover=0.3,dens=0.5,color={180,90,150}}},
-    ["Blood Moon"]    = {clock=22.5,brightness=1.6,ambient={130,40,40},outAmb={150,50,50},sky={stars=1500,moon=28,sun=0,moonTex=true},atm={dens=0.6,color={220,30,30},decay={120,10,10},glare=1.4,haze=2},clouds={cover=0.5,dens=0.7,color={120,30,30}}},
-    ["Emerald Dawn"]  = {clock=6.5,brightness=2.8,ambient={130,170,140},outAmb={140,180,150},sky={sun=18,moon=0,stars=0},atm={dens=0.4,color={80,200,140},decay={40,150,90},glare=1.8,haze=2.2},clouds={cover=0.5,dens=0.5,color={200,255,220}}},
-    ["Volcanic"]      = {clock=19,brightness=2,ambient={180,80,40},outAmb={200,90,50},sky={stars=200,sun=12,moon=0},atm={dens=0.75,color={255,60,0},decay={180,20,0},glare=3,haze=3.5},clouds={cover=0.8,dens=0.9,color={120,40,20}}},
-    ["Arctic"]        = {clock=9,brightness=3.2,ambient={200,220,235},outAmb={210,230,245},sky={sun=10,stars=0,moon=0},atm={dens=0.3,color={180,220,255},decay={140,200,240},glare=1.5,haze=1.8},clouds={cover=0.7,dens=0.6,color={250,253,255}}},
-    ["Midnight Ocean"]= {clock=1.5,brightness=1.7,ambient={60,90,130},outAmb={70,100,140},sky={stars=6000,moon=24,sun=0,moonTex=true},atm={dens=0.5,color={20,60,140},decay={10,30,90},glare=0.6,haze=1.5}},
-    ["Vaporwave"]     = {clock=19.5,brightness=2.4,ambient={180,120,200},outAmb={190,130,210},sky={stars=1000,moon=14},atm={dens=0.45,color={255,100,220},decay={120,60,255},glare=2.2,haze=2.4},clouds={cover=0.5,dens=0.55,color={200,150,255}}},
-    ["Toxic"]         = {clock=13,brightness=2.5,ambient={140,180,80},outAmb={150,190,90},atm={dens=0.55,color={100,220,40},decay={60,150,20},glare=1.8,haze=2.6},clouds={cover=0.65,dens=0.7,color={180,255,120}}},
-    ["Solar Eclipse"] = {clock=12,brightness=0.9,ambient={50,40,60},outAmb={60,50,70},sky={stars=3500,sun=22,moon=0},atm={dens=0.5,color={255,140,40},decay={30,20,40},glare=2.8,haze=1.8}},
-    ["Hellscape"]     = {clock=18,brightness=1.8,ambient={200,60,30},outAmb={220,70,40},sky={stars=100,sun=30,moon=0},atm={dens=0.85,color={255,30,0},decay={120,0,0},glare=3.5,haze=4},clouds={cover=0.95,dens=0.95,color={80,20,10}}},
-    ["Heaven"]        = {clock=12,brightness=4,ambient={240,235,210},outAmb={250,245,220},sky={sun=16,moon=0,stars=0},atm={dens=0.25,color={255,250,220},decay={255,240,200},glare=3,haze=1.5},clouds={cover=0.85,dens=0.5,color={255,255,255}}},
-    ["Storm"]         = {clock=15,brightness=1.4,ambient={90,90,110},outAmb={100,100,120},sky={stars=0,sun=6,moon=0},atm={dens=0.65,color={80,90,120},decay={40,50,80},glare=0.5,haze=3},clouds={cover=0.95,dens=0.95,color={60,65,80}}},
-    ["Sunrise"]       = {clock=6.2,brightness=2.8,ambient={220,180,130},outAmb={230,190,140},sky={sun=22,stars=0,moon=0},atm={dens=0.45,color={255,180,100},decay={255,140,80},glare=2.4,haze=2.2},clouds={cover=0.4,dens=0.4,color={255,220,180}}},
-    ["Deep Space"]    = {clock=0,brightness=1,ambient={30,25,50},outAmb={40,35,60},sky={stars=15000,moon=0,sun=0},atm={dens=0.08,color={15,5,40},decay={5,0,20},glare=0.2,haze=0.3}},
-    ["Lavender Dream"]= {clock=18.5,brightness=2.6,ambient={180,160,220},outAmb={190,170,230},sky={stars=800,moon=16,sun=0},atm={dens=0.4,color={200,160,255},decay={160,120,220},glare=1.4,haze=1.8},clouds={cover=0.55,dens=0.5,color={220,200,255}}},
-    ["Inferno"]       = {clock=17.5,brightness=2.2,ambient={220,100,40},outAmb={235,110,50},sky={sun=26,moon=0,stars=0},atm={dens=0.6,color={255,90,20},decay={200,40,0},glare=3,haze=3.2},clouds={cover=0.7,dens=0.7,color={200,80,40}}},
-    ["Mint Sky"]      = {clock=10,brightness=3.2,ambient={180,230,210},outAmb={190,240,220},sky={sun=10},atm={dens=0.32,color={150,255,210},decay={100,220,180},glare=1.6,haze=1.6},clouds={cover=0.55,dens=0.45,color={240,255,250}}},
-}
-local SKY_ORDER = {"Off","Night","Aurora","Sunset","Galaxy","Cyber","Sakura","Pink Night","Blood Moon","Emerald Dawn","Volcanic","Arctic","Midnight Ocean","Vaporwave","Toxic","Solar Eclipse","Hellscape","Heaven","Storm","Sunrise","Deep Space","Lavender Dream","Inferno","Mint Sky"}
-
-local function _color3(rgb) return Color3.fromRGB(rgb[1], rgb[2], rgb[3]) end
-
-local function applySkyTheme(mode)
-    for _, child in ipairs(Lighting:GetChildren()) do
-        if child:GetAttribute(SKY_TAG) then pcall(function() child:Destroy() end) end
-    end
-    local terrain = workspace:FindFirstChildOfClass("Terrain")
-    if terrain then
-        for _, child in ipairs(terrain:GetChildren()) do
-            if child:GetAttribute(SKY_TAG) then pcall(function() child:Destroy() end) end
-        end
-    end
-    local preset = SKY_PRESETS[mode]
-    if not preset or preset.kind == "off" then
-        Lighting.ClockTime = 14; Lighting.Brightness = 2
-        Lighting.OutdoorAmbient = Color3.fromRGB(127,127,127)
-        Lighting.Ambient = Color3.fromRGB(127,127,127)
-        Lighting.FogEnd = 100000; Lighting.GlobalShadows = true
-        currentSkyTheme = "Off"; return
-    end
-    Lighting.FogStart = 0; Lighting.FogEnd = 100000; Lighting.FogColor = Color3.fromRGB(200,200,200)
-    Lighting.ColorShift_Top = Color3.fromRGB(0,0,0); Lighting.ColorShift_Bottom = Color3.fromRGB(0,0,0)
-    Lighting.GlobalShadows = true; Lighting.ClockTime = preset.clock or 14; Lighting.Brightness = preset.brightness or 2
-    if preset.outAmb then Lighting.OutdoorAmbient = _color3(preset.outAmb) end
-    if preset.ambient then Lighting.Ambient = _color3(preset.ambient) end
-    if preset.sky then
-        local sky = Instance.new("Sky"); sky:SetAttribute(SKY_TAG, true)
-        if preset.sky.stars then sky.StarCount = preset.sky.stars end
-        if preset.sky.moon then sky.MoonAngularSize = preset.sky.moon end
-        if preset.sky.sun then sky.SunAngularSize = preset.sky.sun end
-        if preset.sky.moonTex then sky.MoonTextureId = "rbxasset://sky/moon.jpg" end
-        sky.Parent = Lighting
-    end
-    if preset.atm then
-        local atm = Instance.new("Atmosphere"); atm:SetAttribute(SKY_TAG, true)
-        atm.Density = preset.atm.dens or 0.3; atm.Color = _color3(preset.atm.color)
-        atm.Decay = _color3(preset.atm.decay); atm.Glare = preset.atm.glare or 1; atm.Haze = preset.atm.haze or 1
-        atm.Parent = Lighting
-    end
-    if preset.clouds and terrain then
-        local clouds = Instance.new("Clouds"); clouds:SetAttribute(SKY_TAG, true)
-        clouds.Cover = preset.clouds.cover or 0.5; clouds.Density = preset.clouds.dens or 0.5
-        clouds.Color = _color3(preset.clouds.color); clouds.Parent = terrain
-    end
-    currentSkyTheme = mode
-end
 
 local defLightBrightness, defLightClock, defLightAmbient
 
@@ -2243,7 +2168,7 @@ function saveConfig()
         uiLocked = uiLocked, perButtonDragEnabled = perButtonDragEnabled,
         batV2Enabled = batV2Enabled,
         batAimMode = batAimMode,
-        skyTheme = currentSkyTheme, uiScale = uiScaleValue,
+        uiScale = uiScaleValue,
         introSong = introSong,
         fiftyFifty = fiftyFiftyEnabled,
         boxAPDirection = BOX_AP_Direction,
@@ -2603,7 +2528,7 @@ local function buildMobileButtons()
     local Q_TEXT      = Color3.fromRGB(190, 190, 190)
     local Q_TEXT_ON   = Color3.fromRGB(10, 10, 10)
 
-    local QCOLS, QROWS = 3, 4
+    local QCOLS, QROWS = 2, 5
     local QW = QS * QCOLS + QG * (QCOLS - 1)
     local QH = QS * QROWS + QG * (QROWS - 1)
 
@@ -2619,7 +2544,7 @@ local function buildMobileButtons()
         frame.Name = "MobBtn_" .. key
         frame:SetAttribute("BtnKey", key)
         frame.Size = UDim2.new(0, QS, 0, QS)
-        frame.Position = UDim2.new(1, -QW - 24 + col * (QS + QG), 0.5, -QH/2 + rowN * (QS + QG))
+        frame.Position = UDim2.new(1, -QW - 20 + col * (QS + QG), 0.5, -QH/2 + rowN * (QS + QG))
         local sp = savedPositions[key]
         if type(sp) == "table" and sp.xo then
             frame.Position = UDim2.new(0, sp.xo, 0, sp.yo or 0)
@@ -2631,7 +2556,8 @@ local function buildMobileButtons()
         Instance.new("UICorner", frame).CornerRadius = UDim.new(0, QR)
 
         local stroke = Instance.new("UIStroke", frame)
-        stroke.Color = Q_BORDER; stroke.Thickness = 1
+        stroke.Color = Q_BORDER; stroke.Thickness = 0
+        stroke.Transparency = 1
         stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 
         local btn = Instance.new("TextButton", frame)
@@ -2697,16 +2623,15 @@ local function buildMobileButtons()
     end
 
     local defs = {
+        {key="drop",        label="DROP\nBR",      col=0, row=0, toggle=false},
         {key="batV2",       label="BAT\nMODE",     col=0, row=1, toggle=true},
-        {key="tpLock",      label="TP\nBAT",       col=0, row=2, toggle=true},
-        {key="animChanger", label="ANIM\nCHANGER", col=0, row=3, toggle=true},
-        {key="drop",        label="DROP\nBR",      col=1, row=0, toggle=false},
+        {key="carrySpeed",  label="CARRY\nSPD",    col=0, row=2, toggle=true},
+        {key="laggerCarry", label="LAGGER\nCARRY", col=0, row=3, toggle=true},
+        {key="tpLock",      label="TP\nBAT",       col=0, row=4, toggle=true},
+        {key="autoLeft",    label="AUTO\nLEFT",    col=1, row=0, toggle=true},
+        {key="autoRight",   label="AUTO\nRIGHT",   col=1, row=1, toggle=true},
         {key="tpDown",      label="TP\nDOWN",      col=1, row=2, toggle=false},
-        {key="laggerCarry", label="LAGGER\nCARRY", col=1, row=3, toggle=true},
-        {key="autoLeft",    label="AUTO\nLEFT",    col=2, row=0, toggle=true},
-        {key="autoRight",   label="AUTO\nRIGHT",   col=2, row=1, toggle=true},
-        {key="carrySpeed",  label="CARRY\nSPD",    col=2, row=2, toggle=true},
-        {key="lagger",      label="LAGGER\nMODE",  col=2, row=3, toggle=true},
+        {key="lagger",      label="LAGGER\nMODE",  col=1, row=3, toggle=true},
     }
 
     local function syncAuto()
@@ -2721,17 +2646,14 @@ local function buildMobileButtons()
             stopBoxAutoPlay()
             if boxAutoPlaySetVisual then boxAutoPlaySetVisual(false) end
         else
+            if boxAutoPlayEnabled then stopBoxAutoPlay() end
             BOX_AP_Direction = dir
-            if not boxAutoPlayEnabled then
-                if tpLockEnabled then toggleTPLock() end
-                if batV2Enabled  then toggleBatV2()  end
-                boxAutoPlayEnabled = true
-                startBoxAutoPlay()
-                if boxAutoPlaySetVisual then boxAutoPlaySetVisual(true) end
-            end
+            if tpLockEnabled then toggleTPLock() end
+            if batV2Enabled  then toggleBatV2()  end
+            boxAutoPlayEnabled = true
+            startBoxAutoPlay()
+            if boxAutoPlaySetVisual then boxAutoPlaySetVisual(true) end
         end
-        if apExtSetLeft then apExtSetLeft(Color3.fromRGB(20,20,20)) end
-        if apExtSetRight then apExtSetRight(Color3.fromRGB(20,20,20)) end
         syncAuto()
         saveConfig()
     end
@@ -2766,13 +2688,6 @@ local function buildMobileButtons()
                     if mobBtnRefs.lagger then mobBtnRefs.lagger(laggerModeEnabled) end
                     saveConfig(); return
                 end
-                if d.key == "animChanger" then
-                    animChangerEnabled = not animChangerEnabled
-                    if animChangerGui then animChangerGui.Enabled = animChangerEnabled end
-                    setOn(animChangerEnabled)
-                    if animChangerSetVisual then animChangerSetVisual(animChangerEnabled) end
-                    saveConfig(); return
-                end
                 if d.key == "drop" then runDrop(); return end
                 if d.key == "tpDown" then runTPFloor(); return end
             end)
@@ -2784,7 +2699,6 @@ local function buildMobileButtons()
     if mobBtnRefs.carrySpeed then mobBtnRefs.carrySpeed(carrySpeedActive) end
     if mobBtnRefs.lagger then mobBtnRefs.lagger(laggerModeEnabled) end
     if mobBtnRefs.laggerCarry then mobBtnRefs.laggerCarry(laggerCarryToggled) end
-    if mobBtnRefs.animChanger then mobBtnRefs.animChanger(animChangerEnabled) end
     syncAuto()
 end
 
@@ -2823,7 +2737,6 @@ local function loadConfig()
     if cfg.perButtonDragEnabled ~= nil then perButtonDragEnabled = cfg.perButtonDragEnabled end
     if cfg.batV2Enabled ~= nil then batV2Enabled = cfg.batV2Enabled end
     if cfg.batAimMode == "v1" or cfg.batAimMode == "v2" then batAimMode = cfg.batAimMode end
-    if cfg.skyTheme ~= nil then currentSkyTheme = cfg.skyTheme end
     if cfg.uiScale ~= nil then uiScaleValue = cfg.uiScale end
     if type(cfg.introSong) == "string" and cfg.introSong ~= "" then introSong = cfg.introSong end
     if type(cfg.fiftyFifty) == "boolean" then fiftyFiftyEnabled = cfg.fiftyFifty end
@@ -2873,7 +2786,6 @@ local function applyState()
     if setAntiDieVisual then setAntiDieVisual(antiDieEnabled) end
     refreshSpeedModeLabel()
     if boxAutoPlayEnabled and boxAutoPlaySetVisual then boxAutoPlaySetVisual(true) end
-    if currentSkyTheme and currentSkyTheme ~= "Off" then applySkyTheme(currentSkyTheme) end
     if mainFrame and uiScaleObject then uiScaleObject.Scale = uiScaleValue end
 end
 
@@ -2911,8 +2823,8 @@ local function buildGui()
 
     mainFrame = Instance.new("Frame", gui)
     mainFrame.Name = "MainFrame"
-    mainFrame.Size = UDim2.new(0, 460, 0, 500)
-    mainFrame.Position = UDim2.new(0.02, 0, 0.45, -275)
+    mainFrame.Size = UDim2.new(0, 330, 0, 620)
+    mainFrame.Position = UDim2.new(0.02, 0, 0.5, -310)
     mainFrame.BackgroundColor3 = DARK
     mainFrame.BorderSizePixel = 0
     mainFrame.ClipsDescendants = true
@@ -2923,7 +2835,7 @@ local function buildGui()
     bgImage.BackgroundTransparency = 1
     bgImage.Image = "rbxassetid://132826602147402"
     bgImage.ScaleType = Enum.ScaleType.Crop; bgImage.ZIndex = 1
-    bgImage.ImageTransparency = 0.45
+    bgImage.ImageTransparency = 0.6
     Instance.new("UICorner", bgImage).CornerRadius = UDim.new(0,24)
 
     task.spawn(function()
@@ -2948,7 +2860,7 @@ local function buildGui()
 
     local bgOverlay = Instance.new("Frame", mainFrame)
     bgOverlay.Size = UDim2.new(1,0,1,0); bgOverlay.BackgroundColor3 = DARK
-    bgOverlay.BackgroundTransparency = 1
+    bgOverlay.BackgroundTransparency = 0.35
     bgOverlay.BorderSizePixel = 0; bgOverlay.ZIndex = 2
     Instance.new("UICorner", bgOverlay).CornerRadius = UDim.new(0,24)
 
@@ -3141,12 +3053,12 @@ local function buildGui()
 
     local function mkSect(parent, txt)
         local f = Instance.new("Frame", parent)
-        f.Size = UDim2.new(1,0,0,16); f.BackgroundTransparency = 1
+        f.Size = UDim2.new(1,0,0,20); f.BackgroundTransparency = 1
         f.LayoutOrder = #parent:GetChildren() + 1
         local l = Instance.new("TextLabel", f)
         l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1
         l.Text = txt:upper(); l.TextColor3 = WHITE
-        l.Font = Enum.Font.GothamBlack; l.TextSize = 9
+        l.Font = Enum.Font.GothamBlack; l.TextSize = 11
         l.TextXAlignment = Enum.TextXAlignment.Left
         local line = Instance.new("Frame", f)
         line.Size = UDim2.new(1,0,0,1); line.Position = UDim2.new(0,0,1,-1)
@@ -3155,33 +3067,37 @@ local function buildGui()
 
     local function mkRow(parent)
         local f = Instance.new("Frame", parent)
-        f.Size = UDim2.new(1,0,0,32); f.BackgroundTransparency = 1
+        f.Size = UDim2.new(1,0,0,36); f.BackgroundTransparency = 1
         f.LayoutOrder = #parent:GetChildren() + 1
         return f
     end
 
     local function mkLabel(row, txt)
         local l = Instance.new("TextLabel", row)
-        l.Size = UDim2.new(0.6,0,1,0); l.Position = UDim2.new(0,0,0,0)
+        l.Size = UDim2.new(1,-120,1,0); l.Position = UDim2.new(0,0,0,0)
         l.BackgroundTransparency = 1; l.Text = txt
         l.TextColor3 = WHITE; l.Font = Enum.Font.GothamBold
-        l.TextSize = 12; l.TextXAlignment = Enum.TextXAlignment.Left
+        l.TextSize = 13; l.TextXAlignment = Enum.TextXAlignment.Left
+        l.TextTruncate = Enum.TextTruncate.AtEnd; l.ZIndex = 5
     end
 
     local function mkToggle(parent, txt, cb, initVal)
         local row = mkRow(parent)
         mkLabel(row, txt)
         local chk = Instance.new("TextButton", row)
-        chk.Size = UDim2.new(0,18,0,18); chk.Position = UDim2.new(1,-24,0.5,-9)
+        chk.Size = UDim2.new(0,44,0,22); chk.Position = UDim2.new(1,-50,0.5,-11)
         chk.BackgroundColor3 = initVal and TOGGLE_ON_COLOR or CHECK_OFF
-        chk.BorderSizePixel = 0; chk.Text = ""; chk.ZIndex = 5
-        Instance.new("UICorner", chk).CornerRadius = UDim.new(0,4)
-        local chkStroke = Instance.new("UIStroke", chk)
-        chkStroke.Color = WHITE; chkStroke.Thickness = 1
+        chk.BorderSizePixel = 0; chk.Text = ""; chk.AutoButtonColor = false; chk.ZIndex = 5
+        Instance.new("UICorner", chk).CornerRadius = UDim.new(1,0)
+        local knob = Instance.new("Frame", chk)
+        knob.Size = UDim2.new(0,18,0,18); knob.Position = UDim2.new(0,2,0.5,-9)
+        knob.BackgroundColor3 = WHITE; knob.BorderSizePixel = 0; knob.ZIndex = 6
+        Instance.new("UICorner", knob).CornerRadius = UDim.new(1,0)
         local state = initVal == true
         local function sv(s)
             state = s
             TS:Create(chk, TweenInfo.new(0.15), {BackgroundColor3 = s and TOGGLE_ON_COLOR or CHECK_OFF}):Play()
+            TS:Create(knob, TweenInfo.new(0.15), {Position = s and UDim2.new(1,-20,0.5,-9) or UDim2.new(0,2,0.5,-9)}):Play()
         end
         sv(state)
         chk.MouseButton1Click:Connect(function()
@@ -3255,15 +3171,21 @@ local function buildGui()
             end)
         end
         local chk = Instance.new("TextButton", row)
-        chk.Size = UDim2.new(0,18,0,18); chk.Position = UDim2.new(1,-24,0.5,-9)
-        chk.BackgroundColor3 = CHECK_OFF; chk.BorderSizePixel = 0; chk.Text = ""; chk.ZIndex = 5
-        Instance.new("UICorner", chk).CornerRadius = UDim.new(0,4)
-        local chkStroke = Instance.new("UIStroke", chk); chkStroke.Color = WHITE; chkStroke.Thickness = 1
+        chk.Size = UDim2.new(0,44,0,22); chk.Position = UDim2.new(1,-50,0.5,-11)
+        chk.BackgroundColor3 = CHECK_OFF; chk.BorderSizePixel = 0; chk.Text = ""
+        chk.AutoButtonColor = false; chk.ZIndex = 5
+        Instance.new("UICorner", chk).CornerRadius = UDim.new(1,0)
+        local knob = Instance.new("Frame", chk)
+        knob.Size = UDim2.new(0,18,0,18); knob.Position = UDim2.new(0,2,0.5,-9)
+        knob.BackgroundColor3 = WHITE; knob.BorderSizePixel = 0; knob.ZIndex = 6
+        Instance.new("UICorner", knob).CornerRadius = UDim.new(1,0)
         local state = false
         local function sv(s)
             state = s
             TS:Create(chk, TweenInfo.new(0.15), {BackgroundColor3 = s and TOGGLE_ON_COLOR or CHECK_OFF}):Play()
+            TS:Create(knob, TweenInfo.new(0.15), {Position = s and UDim2.new(1,-20,0.5,-9) or UDim2.new(0,2,0.5,-9)}):Play()
         end
+        sv(state)
         chk.MouseButton1Click:Connect(function()
             if _anyKeyListening then return end
             state = not state; sv(state); if onToggle then onToggle(state) end
@@ -3521,10 +3443,14 @@ local function buildGui()
         end
         refreshDirBtns()
         btnRight.MouseButton1Click:Connect(function()
-            BOX_AP_Direction = "right"; refreshDirBtns(); saveConfig()
+            BOX_AP_Direction = "right"; refreshDirBtns()
+            if boxAutoPlayEnabled then stopBoxAutoPlay(); boxAutoPlayEnabled = true; startBoxAutoPlay(); if boxAutoPlaySetVisual then boxAutoPlaySetVisual(true) end end
+            saveConfig()
         end)
         btnLeft.MouseButton1Click:Connect(function()
-            BOX_AP_Direction = "left";  refreshDirBtns(); saveConfig()
+            BOX_AP_Direction = "left"; refreshDirBtns()
+            if boxAutoPlayEnabled then stopBoxAutoPlay(); boxAutoPlayEnabled = true; startBoxAutoPlay(); if boxAutoPlaySetVisual then boxAutoPlaySetVisual(true) end end
+            saveConfig()
         end)
     end
     boxAutoPlaySetVisual = mkToggleKB(sfMechns, "Auto Play", KB.BoxAutoPlay, function(on)
@@ -3574,59 +3500,7 @@ local function buildGui()
         if mobGuiRef then buildMobileButtons() end; saveConfig()
     end, rectangularButtonsEnabled)
 
-    mkSect(sfVisual, "Sky Theme")
-    do
-        local row = mkRow(sfVisual); mkLabel(row, "Current Theme")
-        local currentLbl = Instance.new("TextLabel", row)
-        currentLbl.Size = UDim2.new(0,120,1,0); currentLbl.Position = UDim2.new(1,-124,0,0)
-        currentLbl.BackgroundTransparency = 1; currentLbl.Text = currentSkyTheme or "Off"
-        currentLbl.TextColor3 = WHITE; currentLbl.Font = Enum.Font.GothamBlack
-        currentLbl.TextSize = 10; currentLbl.TextXAlignment = Enum.TextXAlignment.Right; currentLbl.ZIndex = 5
 
-        local gridContainer = Instance.new("Frame", sfVisual)
-        gridContainer.Size = UDim2.new(1,0,0,0); gridContainer.AutomaticSize = Enum.AutomaticSize.Y
-        gridContainer.BackgroundTransparency = 1; gridContainer.LayoutOrder = #sfVisual:GetChildren()+1
-        local grid = Instance.new("UIGridLayout", gridContainer)
-        grid.CellSize = UDim2.new(1/3,-4,0,26); grid.CellPadding = UDim2.new(0,4,0,4)
-        grid.SortOrder = Enum.SortOrder.LayoutOrder; grid.FillDirection = Enum.FillDirection.Horizontal
-
-        local function refreshSkyBtns()
-            for _, child in ipairs(gridContainer:GetChildren()) do
-                if child:IsA("TextButton") then
-                    local theme = child:GetAttribute("Theme"); local isActive = (theme == currentSkyTheme)
-                    child.BackgroundColor3 = isActive and WHITE or BTN_ACT
-                    child.TextColor3 = isActive and BLACK or Color3.fromRGB(200, 200, 200)
-                end
-            end
-            currentLbl.Text = currentSkyTheme or "Off"
-        end
-
-        for _, theme in ipairs(SKY_ORDER) do
-            local btn = Instance.new("TextButton", gridContainer)
-            btn.BackgroundColor3 = (theme==currentSkyTheme) and WHITE or BTN_ACT
-            btn.BorderSizePixel = 0; btn.Text = theme
-            btn.TextColor3 = (theme==currentSkyTheme) and BLACK or Color3.fromRGB(200, 200, 200)
-            btn.Font = Enum.Font.GothamBold; btn.TextSize = 8; btn.TextWrapped = true
-            btn.AutoButtonColor = false; btn.ZIndex = 5
-            btn:SetAttribute("Theme", theme)
-            Instance.new("UICorner", btn).CornerRadius = UDim.new(0,4)
-            local stroke = Instance.new("UIStroke", btn)
-            stroke.Color = WHITE; stroke.Thickness = 1
-            stroke.Transparency = (theme==currentSkyTheme) and 0 or 0.7
-            btn.MouseButton1Click:Connect(function()
-                currentSkyTheme = theme; applySkyTheme(theme); refreshSkyBtns(); saveConfig()
-            end)
-        end
-        refreshSkyBtns()
-    end
-
-
-    animChangerSetVisual = mkToggle(sfExtra, "Animation Changer", function(on)
-        animChangerEnabled = on
-        if animChangerGui then animChangerGui.Enabled = on end
-        if mobBtnRefs.animChanger then mobBtnRefs.animChanger(on) end
-        saveConfig()
-    end, animChangerEnabled)
 
     mkSect(sfExtra, "Performance")
     mkToggle(sfExtra, "Nuke Optimizer", function(on)
@@ -3817,7 +3691,6 @@ local function buildGui()
             {key="lagger",       label="LAGGER MODE"},
             {key="laggerCarry",  label="LAGGER CARRY"},
             {key="carrySpeed",   label="CARRY SPD"},
-            {key="animChanger",  label="ANIM CHANGER"},
         }
         for _, def in ipairs(mobBtnDefs) do
             local key = def.key
@@ -3918,202 +3791,6 @@ local function buildGui()
 
     end
 
-    do
-        local acGui = Instance.new("ScreenGui")
-        acGui.Name = "AnimChangerHub"; acGui.ResetOnSpawn = false; acGui.Enabled = false
-        acGui.DisplayOrder = 50
-        if not pcall(function() acGui.Parent = game:GetService("CoreGui") end) then
-            acGui.Parent = LP:WaitForChild("PlayerGui")
-        end
-        animChangerGui = acGui
-
-        local AC_BG    = Color3.fromRGB(14, 14, 14)
-        local AC_ROW   = Color3.fromRGB(28, 28, 28)
-        local AC_ON    = Color3.fromRGB(255, 255, 255)
-        local AC_OFF   = Color3.fromRGB(45, 45, 45)
-
-        local acMain = Instance.new("Frame", acGui)
-        acMain.Size = UDim2.new(0, 250, 0, 330)
-        acMain.Position = UDim2.new(0.5, -125, 0.5, -165)
-        acMain.BackgroundColor3 = AC_BG
-        acMain.BorderSizePixel = 0
-        acMain.ClipsDescendants = true
-        acMain.Active = true
-        acMain.Draggable = true
-        Instance.new("UICorner", acMain).CornerRadius = UDim.new(0, 10)
-        local acStroke = Instance.new("UIStroke", acMain)
-        acStroke.Color = Color3.fromRGB(255, 255, 255); acStroke.Thickness = 1.5
-
-        local acTitleBar = Instance.new("Frame", acMain)
-        acTitleBar.Size = UDim2.new(1, 0, 0, 36)
-        acTitleBar.BackgroundColor3 = Color3.fromRGB(160, 160, 160)
-        acTitleBar.BorderSizePixel = 0
-        Instance.new("UICorner", acTitleBar).CornerRadius = UDim.new(0, 10)
-        local acFix = Instance.new("Frame", acTitleBar)
-        acFix.Size = UDim2.new(1,0,0.5,0); acFix.Position = UDim2.new(0,0,0.5,0)
-        acFix.BackgroundColor3 = Color3.fromRGB(160, 160, 160); acFix.BorderSizePixel = 0
-
-        local acTitle = Instance.new("TextLabel", acTitleBar)
-        acTitle.Size = UDim2.new(1,-36,1,0); acTitle.Position = UDim2.new(0,10,0,0)
-        acTitle.BackgroundTransparency = 1; acTitle.Text = "Animation Changer"
-        acTitle.TextColor3 = WHITE; acTitle.Font = Enum.Font.GothamBlack
-        acTitle.TextSize = 13; acTitle.TextXAlignment = Enum.TextXAlignment.Left; acTitle.ZIndex = 4
-
-        local acClose = Instance.new("TextButton", acTitleBar)
-        acClose.Size = UDim2.new(0,22,0,22); acClose.Position = UDim2.new(1,-28,0.5,-11)
-        acClose.BackgroundColor3 = Color3.fromRGB(180, 180, 180); acClose.BorderSizePixel = 0
-        acClose.Text = "X"; acClose.TextColor3 = WHITE
-        acClose.Font = Enum.Font.GothamBlack; acClose.TextSize = 14; acClose.ZIndex = 6
-        Instance.new("UICorner", acClose).CornerRadius = UDim.new(0,5)
-        acClose.MouseButton1Click:Connect(function()
-            animChangerEnabled = false; acGui.Enabled = false
-            if animChangerSetVisual then animChangerSetVisual(false) end
-            if mobBtnRefs.animChanger then mobBtnRefs.animChanger(false) end
-        end)
-
-        local acTabBar = Instance.new("Frame", acMain)
-        acTabBar.Size = UDim2.new(1,-12,0,26); acTabBar.Position = UDim2.new(0,6,0,42)
-        acTabBar.BackgroundTransparency = 1
-
-        local function makeACTab(lbl, xScale)
-            local b = Instance.new("TextButton", acTabBar)
-            b.Size = UDim2.new(0.33,-2,1,0); b.Position = UDim2.new(xScale,0,0,0)
-            b.BackgroundColor3 = AC_OFF; b.BorderSizePixel = 0
-            b.AutoButtonColor = false; b.Text = lbl
-            b.Font = Enum.Font.GothamBold; b.TextSize = 10; b.TextColor3 = WHITE
-            Instance.new("UICorner", b).CornerRadius = UDim.new(0,4)
-            return b
-        end
-        local acTabNormal  = makeACTab("Normal",  0)
-        local acTabSpecial = makeACTab("Special", 0.33)
-        local acTabOther   = makeACTab("Other",   0.67)
-
-        local acContent = Instance.new("Frame", acMain)
-        acContent.Size = UDim2.new(1,-12,1,-78); acContent.Position = UDim2.new(0,6,0,72)
-        acContent.BackgroundTransparency = 1; acContent.ClipsDescendants = true
-
-        local function makeACScroll()
-            local sf = Instance.new("ScrollingFrame", acContent)
-            sf.Size = UDim2.new(1,0,1,0); sf.BackgroundTransparency = 1
-            sf.BorderSizePixel = 0; sf.CanvasSize = UDim2.new(0,0,0,0)
-            sf.ScrollBarThickness = 3; sf.ScrollBarImageTransparency = 0.5
-            return sf
-        end
-
-        local function makeACAnimBtn(parent, yPos, lbl, anims)
-            local btn = Instance.new("TextButton", parent)
-            btn.Size = UDim2.new(1,-4,0,26); btn.Position = UDim2.new(0,2,0,yPos)
-            btn.BackgroundColor3 = AC_ROW; btn.BorderSizePixel = 0
-            btn.AutoButtonColor = false; btn.Text = ""; btn.ZIndex = 3
-            Instance.new("UICorner", btn).CornerRadius = UDim.new(0,5)
-            local bStroke = Instance.new("UIStroke", btn)
-            bStroke.Color = Color3.fromRGB(180, 180, 180); bStroke.Thickness = 1
-
-            local bLbl = Instance.new("TextLabel", btn)
-            bLbl.Size = UDim2.new(1,-8,1,0); bLbl.Position = UDim2.new(0,6,0,0)
-            bLbl.BackgroundTransparency = 1; bLbl.Text = lbl
-            bLbl.Font = Enum.Font.GothamBold; bLbl.TextSize = 11
-            bLbl.TextColor3 = WHITE; bLbl.TextXAlignment = Enum.TextXAlignment.Left; bLbl.ZIndex = 4
-
-            local busy = false
-            btn.MouseButton1Click:Connect(function()
-                if busy then return end
-                local char = LP.Character
-                local animate = char and char:FindFirstChild("Animate")
-                if not animate then return end
-                busy = true
-                local orig = bLbl.Text; bLbl.Text = "done!"
-                TS:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = AC_ON}):Play()
-                for key, id in pairs(anims) do
-                    local path = string.split(key, ".")
-                    local cur = animate
-                    for _, seg in ipairs(path) do cur = cur and cur:FindFirstChild(seg) end
-                    if cur and cur:IsA("Animation") then
-                        cur.AnimationId = "http://www.roblox.com/asset/?id=" .. id
-                    end
-                end
-                if char:FindFirstChildOfClass("Humanoid") then
-                    char:FindFirstChildOfClass("Humanoid").Jump = true
-                end
-                task.delay(0.35, function()
-                    bLbl.Text = orig
-                    TS:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = AC_ROW}):Play()
-                    busy = false
-                end)
-            end)
-            return btn
-        end
-
-        local acNormalScroll = makeACScroll()
-        local normalAnims = {
-            Ninja      = {["idle.Animation1"]="656117400",["idle.Animation2"]="656118341",["walk.WalkAnim"]="656121766",["run.RunAnim"]="656118852",["jump.JumpAnim"]="656117878",["climb.ClimbAnim"]="656114359",["fall.FallAnim"]="656115606"},
-            Levitation  = {["idle.Animation1"]="616006778",["idle.Animation2"]="616008087",["walk.WalkAnim"]="616013216",["run.RunAnim"]="616010382",["jump.JumpAnim"]="616008936",["climb.ClimbAnim"]="616003713",["fall.FallAnim"]="616005863"},
-            Werewolf    = {["idle.Animation1"]="1083195517",["idle.Animation2"]="1083214717",["walk.WalkAnim"]="1083178339",["run.RunAnim"]="1083216690",["jump.JumpAnim"]="1083218792",["climb.ClimbAnim"]="1083182000",["fall.FallAnim"]="1083189019"},
-            Stylish     = {["idle.Animation1"]="616136790",["idle.Animation2"]="616138447",["walk.WalkAnim"]="616146177",["run.RunAnim"]="616140816",["jump.JumpAnim"]="616139451",["climb.ClimbAnim"]="616133594",["fall.FallAnim"]="616134815"},
-            Bubbly      = {["idle.Animation1"]="910004836",["idle.Animation2"]="910009958",["walk.WalkAnim"]="910034870",["run.RunAnim"]="910025107",["jump.JumpAnim"]="910016857",["fall.FallAnim"]="910001910",["swimidle.SwimIdle"]="910030921",["swim.Swim"]="910028158"},
-            Cartoony    = {["idle.Animation1"]="742637544",["idle.Animation2"]="742638445",["walk.WalkAnim"]="742640026",["run.RunAnim"]="742638842",["jump.JumpAnim"]="742637942",["climb.ClimbAnim"]="742636889",["fall.FallAnim"]="742637151"},
-            SuperHero   = {["idle.Animation1"]="616111295",["idle.Animation2"]="616113536",["walk.WalkAnim"]="616122287",["run.RunAnim"]="616117076",["jump.JumpAnim"]="616115533",["climb.ClimbAnim"]="616104706",["fall.FallAnim"]="616108001"},
-            Knight      = {["idle.Animation1"]="657595757",["idle.Animation2"]="657568135",["walk.WalkAnim"]="657552124",["run.RunAnim"]="657564596",["jump.JumpAnim"]="658409194",["climb.ClimbAnim"]="658360781",["fall.FallAnim"]="657600338"},
-            Zombie      = {["idle.Animation1"]="616158929",["idle.Animation2"]="616160636",["walk.WalkAnim"]="616168032",["run.RunAnim"]="616163682",["jump.JumpAnim"]="616161997",["climb.ClimbAnim"]="616156119",["fall.FallAnim"]="616157476"},
-            Elder       = {["idle.Animation1"]="845397899",["idle.Animation2"]="845400520",["walk.WalkAnim"]="845403856",["run.RunAnim"]="845386501",["jump.JumpAnim"]="845398858",["climb.ClimbAnim"]="845392038",["fall.FallAnim"]="845396048"},
-            Astronaut   = {["idle.Animation1"]="891621366",["idle.Animation2"]="891633237",["walk.WalkAnim"]="891667138",["run.RunAnim"]="891636393",["jump.JumpAnim"]="891627522",["climb.ClimbAnim"]="891609353",["fall.FallAnim"]="891617961"},
-            Adidas      = {["idle.Animation1"]="18537376492",["idle.Animation2"]="18537371272",["walk.WalkAnim"]="18537392113",["run.RunAnim"]="18537384940",["jump.JumpAnim"]="18537380791",["climb.ClimbAnim"]="18537363391",["fall.FallAnim"]="18537367238",["swim.Swim"]="18537389531",["swimidle.SwimIdle"]="18537387180"},
-            Toy         = {["idle.Animation1"]="782841498",["idle.Animation2"]="782845736",["walk.WalkAnim"]="782843345",["run.RunAnim"]="782842708",["jump.JumpAnim"]="782847020",["climb.ClimbAnim"]="782843869",["fall.FallAnim"]="782846423"},
-            Pirate      = {["idle.Animation1"]="750781874",["idle.Animation2"]="750782770",["walk.WalkAnim"]="750785693",["run.RunAnim"]="750783738",["jump.JumpAnim"]="750782230",["climb.ClimbAnim"]="750779899",["fall.FallAnim"]="750780242"},
-            Tryhard     = {["idle.Animation1"]="133806214992291",["idle.Animation2"]="94970088341563",["walk.WalkAnim"]="707897309",["run.RunAnim"]="707861613",["jump.JumpAnim"]="116936326516985",["climb.ClimbAnim"]="116936326516985",["fall.FallAnim"]="116936326516985",["swim.Swim"]="116936326516985",["swimidle.SwimIdle"]="116936326516985"},
-            Vampire     = {["idle.Animation1"]="1083445855",["idle.Animation2"]="1083450166",["walk.WalkAnim"]="1083473930",["run.RunAnim"]="1083462077",["jump.JumpAnim"]="1083455352",["climb.ClimbAnim"]="1083439238",["fall.FallAnim"]="1083443587"},
-        }
-        local ny = 4
-        for name, data in pairs(normalAnims) do
-            makeACAnimBtn(acNormalScroll, ny, name, data); ny = ny + 30
-        end
-        acNormalScroll.CanvasSize = UDim2.new(0,0,0,ny+4)
-
-        local acSpecialScroll = makeACScroll()
-        local specialAnims = {
-            Patrol     = {["idle.Animation1"]="1149612882",["idle.Animation2"]="1150842221",["walk.WalkAnim"]="1151231493",["run.RunAnim"]="1150967949",["jump.JumpAnim"]="1148811837",["climb.ClimbAnim"]="1148811837",["fall.FallAnim"]="1148863382"},
-            Confident  = {["idle.Animation1"]="1069977950",["idle.Animation2"]="1069987858",["walk.WalkAnim"]="1070017263",["run.RunAnim"]="1070001516",["jump.JumpAnim"]="1069984524",["climb.ClimbAnim"]="1069946257",["fall.FallAnim"]="1069973677"},
-            Popstar    = {["idle.Animation1"]="1212900985",["idle.Animation2"]="1150842221",["walk.WalkAnim"]="1212980338",["run.RunAnim"]="1212980348",["jump.JumpAnim"]="1212954642",["climb.ClimbAnim"]="1213044953",["fall.FallAnim"]="1212900995"},
-            Sneaky     = {["idle.Animation1"]="1132473842",["idle.Animation2"]="1132477671",["walk.WalkAnim"]="1132510133",["run.RunAnim"]="1132494274",["jump.JumpAnim"]="1132489853",["climb.ClimbAnim"]="1132461372",["fall.FallAnim"]="1132469004"},
-            Princess   = {["idle.Animation1"]="941003647",["idle.Animation2"]="941013098",["walk.WalkAnim"]="941028902",["run.RunAnim"]="941015281",["jump.JumpAnim"]="941008832",["climb.ClimbAnim"]="940996062",["fall.FallAnim"]="941000007"},
-            Cowboy     = {["idle.Animation1"]="1014390418",["idle.Animation2"]="1014398616",["walk.WalkAnim"]="1014421541",["run.RunAnim"]="1014401683",["jump.JumpAnim"]="1014394726",["climb.ClimbAnim"]="1014380606",["fall.FallAnim"]="1014384571"},
-            Ghost      = {["idle.Animation1"]="616006778",["idle.Animation2"]="616008087",["walk.WalkAnim"]="616013216",["run.RunAnim"]="616013216",["jump.JumpAnim"]="616008936",["fall.FallAnim"]="616005863",["swimidle.SwimIdle"]="616012453",["swim.Swim"]="616011509"},
-        }
-        local sy = 4
-        for name, data in pairs(specialAnims) do
-            makeACAnimBtn(acSpecialScroll, sy, name, data); sy = sy + 30
-        end
-        acSpecialScroll.CanvasSize = UDim2.new(0,0,0,sy+4)
-
-        local acOtherScroll = makeACScroll()
-        local otherAnims = {
-            None   = {["idle.Animation1"]="0",["idle.Animation2"]="0",["walk.WalkAnim"]="0",["run.RunAnim"]="0",["jump.JumpAnim"]="0",["fall.FallAnim"]="0",["swimidle.SwimIdle"]="0",["swim.Swim"]="0"},
-            Anthro = {["idle.Animation1"]="2510196951",["idle.Animation2"]="2510197257",["walk.WalkAnim"]="2510202577",["run.RunAnim"]="2510198475",["jump.JumpAnim"]="2510197830",["climb.ClimbAnim"]="2510192778",["fall.FallAnim"]="2510195892",["swim.Swim"]="10921264784",["swimidle.SwimIdle"]="10921265698"},
-        }
-        local oy = 4
-        for name, data in pairs(otherAnims) do
-            makeACAnimBtn(acOtherScroll, oy, name, data); oy = oy + 30
-        end
-        acOtherScroll.CanvasSize = UDim2.new(0,0,0,oy+4)
-
-        local function acSwitchTab(name)
-            acNormalScroll.Visible  = (name == "Normal")
-            acSpecialScroll.Visible = (name == "Special")
-            acOtherScroll.Visible   = (name == "Other")
-            TS:Create(acTabNormal,  TweenInfo.new(0.1), {BackgroundColor3 = name=="Normal"  and AC_ON or AC_OFF}):Play()
-            TS:Create(acTabSpecial, TweenInfo.new(0.1), {BackgroundColor3 = name=="Special" and AC_ON or AC_OFF}):Play()
-            TS:Create(acTabOther,   TweenInfo.new(0.1), {BackgroundColor3 = name=="Other"   and AC_ON or AC_OFF}):Play()
-        end
-        acTabNormal.MouseButton1Click:Connect(function()  acSwitchTab("Normal")  end)
-        acTabSpecial.MouseButton1Click:Connect(function() acSwitchTab("Special") end)
-        acTabOther.MouseButton1Click:Connect(function()   acSwitchTab("Other")   end)
-
-        LP.CharacterAdded:Connect(function(char)
-            task.wait(0.5)
-        end)
-
-        acSwitchTab("Normal")
-    end
 
     mainFrame.Visible = false
     miniToggleBtn.Visible = false
